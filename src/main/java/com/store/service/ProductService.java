@@ -1,0 +1,129 @@
+package com.store.service;
+
+import com.store.exception.CategoryNotFoundException;
+import com.store.exception.DuplicateProductNameException;
+import com.store.exception.ProductNotFoundException;
+import com.store.exception.SupplierNotFoundException;
+import com.store.model.Category;
+import com.store.model.Product;
+import com.store.model.Supplier;
+import com.store.repository.CategoryRepository;
+import com.store.repository.ProductRepository;
+import com.store.repository.SupplierRepository;
+import com.store.web.dto.CreateProductRequest;
+import com.store.web.dto.ProductDto;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class ProductService {
+
+    private static final Logger log = LoggerFactory.getLogger(ProductService.class);
+
+    private final ProductRepository repository;
+    private final CategoryRepository categoryRepository;
+    private final SupplierRepository supplierRepository;
+
+    public ProductService(ProductRepository repository,
+                          CategoryRepository categoryRepository,
+                          SupplierRepository supplierRepository) {
+        this.repository = repository;
+        this.categoryRepository = categoryRepository;
+        this.supplierRepository = supplierRepository;
+    }
+
+    public List<ProductDto> findAll() {
+        List<ProductDto> result = new ArrayList<>();
+        for (Product product : repository.findAll()) {
+            result.add(toDto(product));
+        }
+        return result;
+    }
+
+    public ProductDto findById(Long id) {
+        return toDto(getProduct(id));
+    }
+
+    public ProductDto create(CreateProductRequest request) {
+        if (repository.existsByNameIgnoreCase(request.name())) {
+            log.warn("refused to create product with duplicate name {}", request.name());
+            throw new DuplicateProductNameException(request.name());
+        }
+        Category category = getCategory(request.categoryId());
+        Supplier supplier = getSupplier(request.supplierId());
+        Product created = repository.save(
+                new Product(request.name(), request.price(), request.stock(), category, supplier));
+        log.info("created product {}", created.getId());
+        return toDto(created);
+    }
+
+    public ProductDto update(Long id, CreateProductRequest request) {
+        Product product = getProduct(id);
+        if (!product.getName().equalsIgnoreCase(request.name())
+                && repository.existsByNameIgnoreCase(request.name())) {
+            log.warn("refused to rename product {} to duplicate name {}", id, request.name());
+            throw new DuplicateProductNameException(request.name());
+        }
+        product.setName(request.name());
+        product.setPrice(request.price());
+        product.setStock(request.stock());
+        product.setCategory(getCategory(request.categoryId()));
+        product.setSupplier(getSupplier(request.supplierId()));
+        Product updated = repository.save(product);
+        log.info("updated product {}", id);
+        return toDto(updated);
+    }
+
+    public void delete(Long id) {
+        if (!repository.existsById(id)) {
+            log.warn("refused to delete missing product {}", id);
+            throw new ProductNotFoundException(id);
+        }
+        repository.deleteById(id);
+        log.info("deleted product {}", id);
+    }
+
+    private Product getProduct(Long id) {
+        Optional<Product> product = repository.findById(id);
+        if (product.isEmpty()) {
+            log.warn("product {} not found", id);
+            throw new ProductNotFoundException(id);
+        }
+        return product.get();
+    }
+
+    private Category getCategory(Long id) {
+        Optional<Category> category = categoryRepository.findById(id);
+        if (category.isEmpty()) {
+            log.warn("category {} not found", id);
+            throw new CategoryNotFoundException(id);
+        }
+        return category.get();
+    }
+
+    private Supplier getSupplier(Long id) {
+        Optional<Supplier> supplier = supplierRepository.findById(id);
+        if (supplier.isEmpty()) {
+            log.warn("supplier {} not found", id);
+            throw new SupplierNotFoundException(id);
+        }
+        return supplier.get();
+    }
+
+    private ProductDto toDto(Product product) {
+        return new ProductDto(
+                product.getId(),
+                product.getName(),
+                product.getPrice(),
+                product.getStock(),
+                product.getCategory().getId(),
+                product.getCategory().getName(),
+                product.getSupplier().getId(),
+                product.getSupplier().getName());
+    }
+}
