@@ -3,7 +3,9 @@ package com.store.service;
 import com.store.exception.CategoryNotFoundException;
 import com.store.exception.DuplicateCategoryNameException;
 import com.store.model.Category;
+import com.store.model.Product;
 import com.store.repository.CategoryRepository;
+import com.store.repository.ProductRepository;
 import com.store.web.dto.CategoryDto;
 import com.store.web.dto.CreateCategoryRequest;
 import org.slf4j.Logger;
@@ -20,9 +22,11 @@ public class CategoryService {
     private static final Logger log = LoggerFactory.getLogger(CategoryService.class);
 
     private final CategoryRepository repository;
+    private final ProductRepository productRepository;
 
-    public CategoryService(CategoryRepository repository) {
+    public CategoryService(CategoryRepository repository, ProductRepository productRepository) {
         this.repository = repository;
+        this.productRepository = productRepository;
     }
 
     public List<CategoryDto> findAll() {
@@ -79,6 +83,12 @@ public class CategoryService {
     }
 
     private CategoryDto toDto(Category category) {
-        return new CategoryDto(category.getId(), category.getName());
+        int productCount = 0;
+        long stockValue = 0;
+        for (Product product : productRepository.findByCategoryId(category.getId())) {
+            productCount++;
+            stockValue += (long) product.getPrice() * product.getStock();
+        }
+        return new CategoryDto(category.getId(), category.getName(), productCount, stockValue);
     }
 }
