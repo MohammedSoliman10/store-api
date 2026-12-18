@@ -1,8 +1,10 @@
 package com.store.web;
 
 import com.store.service.CategoryService;
+import com.store.service.ProductService;
 import com.store.web.dto.CategoryDto;
 import com.store.web.dto.CreateCategoryRequest;
+import com.store.web.dto.ProductDto;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,9 +26,11 @@ import java.util.List;
 public class CategoryController {
 
     private final CategoryService service;
+    private final ProductService productService;
 
-    public CategoryController(CategoryService service) {
+    public CategoryController(CategoryService service, ProductService productService) {
         this.service = service;
+        this.productService = productService;
     }
 
     @GetMapping
@@ -45,6 +49,11 @@ public class CategoryController {
         return ResponseEntity
                 .created(URI.create("/api/categories/" + created.id()))
                 .body(created);
+    }
+
+    @GetMapping("/{id}/products")
+    public List<ProductDto> findProducts(@PathVariable Long id) {
+        return productService.findProductsByCategory(id);
     }
 
     @PutMapping("/{id}")

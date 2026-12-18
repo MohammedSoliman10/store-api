@@ -40,11 +40,23 @@ public class ProductService {
     }
 
     public List<ProductDto> findAll() {
-        List<ProductDto> result = new ArrayList<>();
-        for (Product product : repository.findAll()) {
-            result.add(toDto(product));
+        return toDtos(repository.findAll());
+    }
+
+    public List<ProductDto> findProductsByCategory(Long categoryId) {
+        if (!categoryRepository.existsById(categoryId)) {
+            log.warn("category {} not found", categoryId);
+            throw new CategoryNotFoundException(categoryId);
         }
-        return result;
+        return toDtos(repository.findByCategoryId(categoryId));
+    }
+
+    public List<ProductDto> findProductsBySupplier(Long supplierId) {
+        if (!supplierRepository.existsById(supplierId)) {
+            log.warn("supplier {} not found", supplierId);
+            throw new SupplierNotFoundException(supplierId);
+        }
+        return toDtos(repository.findBySupplierId(supplierId));
     }
 
     public ProductDto findById(Long id) {
@@ -155,5 +167,13 @@ public class ProductService {
                 product.getCategory().getName(),
                 product.getSupplier().getId(),
                 product.getSupplier().getName());
+    }
+
+    private List<ProductDto> toDtos(List<Product> products) {
+        List<ProductDto> result = new ArrayList<>();
+        for (Product product : products) {
+            result.add(toDto(product));
+        }
+        return result;
     }
 }
