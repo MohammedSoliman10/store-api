@@ -94,3 +94,21 @@ Every error has the same shape:
 ## Swagger UI
 
 <http://localhost:8080/swagger-ui.html> (the OpenAPI spec is at `/v3/api-docs`).
+
+## Trying it out
+
+`requests.http` holds every endpoint with a success case plus an error case for
+each kind of failure (validation, broken JSON, non-numeric id, 404, every 409,
+405 on `PATCH`). Open it in IntelliJ IDEA or VS Code with the REST Client
+extension and run it top to bottom: later requests reuse the ids created by
+earlier ones through `{{createCategory.response.body.id}}`.
+
+`scripts/smoke-test.sh` does the same thing from the terminal:
+
+```bash
+./scripts/smoke-test.sh
+```
+
+It creates its own rows (names carry a timestamp suffix), prints `PASS`/`FAIL`
+per check and exits non-zero if anything failed, so it can be run repeatedly
+against the same database.

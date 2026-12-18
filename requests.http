@@ -1,0 +1,351 @@
+@host = http://localhost:8080
+
+### get all categories
+# @name listCategories
+GET {{host}}/api/categories
+
+### get one category
+# @name getCategory
+GET {{host}}/api/categories/1
+
+### create category
+# @name createCategory
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Monitors"
+}
+
+### duplicate category name is refused (409, case-insensitive)
+# @name duplicateCategory
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "monitors"
+}
+
+### blank category name is refused (400 with fields.name)
+# @name blankCategoryName
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### update a category with the same name, no clash with itself (200)
+# @name updateCategory
+PUT {{host}}/api/categories/{{createCategory.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Monitors"
+}
+
+### unknown category (404)
+# @name missingCategory
+GET {{host}}/api/categories/9999
+
+### products of a category (200)
+# @name categoryProducts
+GET {{host}}/api/categories/1/products
+
+### products of a category that does not exist (404)
+# @name missingCategoryProducts
+GET {{host}}/api/categories/9999/products
+
+### get all suppliers
+# @name listSuppliers
+GET {{host}}/api/suppliers
+
+### get one supplier
+# @name getSupplier
+GET {{host}}/api/suppliers/1
+
+### create supplier
+# @name createSupplier
+POST {{host}}/api/suppliers
+Content-Type: application/json
+
+{
+  "name": "Orbit Computers",
+  "phone": "01001112223",
+  "city": "Cairo"
+}
+
+### supplier without city is refused (400 with fields.city)
+# @name missingSupplierCity
+POST {{host}}/api/suppliers
+Content-Type: application/json
+
+{
+  "name": "No City Supplier",
+  "phone": "01001112223"
+}
+
+### duplicate supplier name is refused (409, case-insensitive)
+# @name duplicateSupplier
+POST {{host}}/api/suppliers
+Content-Type: application/json
+
+{
+  "name": "orbit computers",
+  "phone": "01001112223",
+  "city": "Cairo"
+}
+
+### update a supplier with the same name (200)
+# @name updateSupplier
+PUT {{host}}/api/suppliers/{{createSupplier.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Orbit Computers",
+  "phone": "01001112224",
+  "city": "Cairo"
+}
+
+### products of a supplier (200)
+# @name supplierProducts
+GET {{host}}/api/suppliers/1/products
+
+### unknown supplier (404)
+# @name missingSupplier
+GET {{host}}/api/suppliers/9999
+
+### get all products
+# @name listProducts
+GET {{host}}/api/products
+
+### get one product
+# @name getProduct
+GET {{host}}/api/products/1
+
+### create product in the category and supplier created above
+# @name createProduct
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Dell UltraSharp 24",
+  "price": 1000,
+  "stock": 5,
+  "categoryId": {{createCategory.response.body.id}},
+  "supplierId": {{createSupplier.response.body.id}}
+}
+
+### several bad fields at once (400 with fields.name, price, stock, categoryId, supplierId)
+# @name validationErrors
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": 0,
+  "stock": -1,
+  "categoryId": null,
+  "supplierId": null
+}
+
+### category that does not exist (404)
+# @name missingCategoryId
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "Ghost Product",
+  "price": 100,
+  "stock": 1,
+  "categoryId": 9999,
+  "supplierId": 1
+}
+
+### duplicate product name is refused (409, case-insensitive)
+# @name duplicateProduct
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "dell ultrasharp 24",
+  "price": 999,
+  "stock": 1,
+  "categoryId": 1,
+  "supplierId": 1
+}
+
+### broken JSON (400)
+# @name brokenJson
+POST {{host}}/api/products
+Content-Type: application/json
+
+{
+  "name": "broken",
+
+### id that is not a number (400)
+# @name invalidId
+GET {{host}}/api/products/abc
+
+### unknown product (404)
+# @name missingProduct
+GET {{host}}/api/products/9999
+
+### sell two units (200, stock 5 -> 3)
+# @name sellProduct
+POST {{host}}/api/products/{{createProduct.response.body.id}}/sell
+Content-Type: application/json
+
+{
+  "quantity": 2
+}
+
+### selling more than the stock (409, stock unchanged)
+# @name oversell
+POST {{host}}/api/products/{{createProduct.response.body.id}}/sell
+Content-Type: application/json
+
+{
+  "quantity": 100
+}
+
+### quantity below 1 (400)
+# @name sellQuantityZero
+POST {{host}}/api/products/{{createProduct.response.body.id}}/sell
+Content-Type: application/json
+
+{
+  "quantity": 0
+}
+
+### quantity above 1000 (400)
+# @name sellQuantityTooLarge
+POST {{host}}/api/products/{{createProduct.response.body.id}}/sell
+Content-Type: application/json
+
+{
+  "quantity": 1001
+}
+
+### restock ten units (200, stock 3 -> 13)
+# @name restockProduct
+POST {{host}}/api/products/{{createProduct.response.body.id}}/restock
+Content-Type: application/json
+
+{
+  "quantity": 10
+}
+
+### price 1000 -> 1500 is allowed (200)
+# @name priceUpAllowed
+PUT {{host}}/api/products/{{createProduct.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Dell UltraSharp 24",
+  "price": 1500,
+  "stock": 13,
+  "categoryId": {{createCategory.response.body.id}},
+  "supplierId": {{createSupplier.response.body.id}}
+}
+
+### back to 1000 so the next requests can be measured from it (200)
+# @name priceBackTo1000
+PUT {{host}}/api/products/{{createProduct.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Dell UltraSharp 24",
+  "price": 1000,
+  "stock": 13,
+  "categoryId": {{createCategory.response.body.id}},
+  "supplierId": {{createSupplier.response.body.id}}
+}
+
+### price 1000 -> 1501 is refused (409)
+# @name priceUpTooLarge
+PUT {{host}}/api/products/{{createProduct.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Dell UltraSharp 24",
+  "price": 1501,
+  "stock": 13,
+  "categoryId": {{createCategory.response.body.id}},
+  "supplierId": {{createSupplier.response.body.id}}
+}
+
+### price 1000 -> 499 is refused (409)
+# @name priceDownTooLarge
+PUT {{host}}/api/products/{{createProduct.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Dell UltraSharp 24",
+  "price": 499,
+  "stock": 13,
+  "categoryId": {{createCategory.response.body.id}},
+  "supplierId": {{createSupplier.response.body.id}}
+}
+
+### price 1000 -> 500 is allowed (200)
+# @name priceDownAllowed
+PUT {{host}}/api/products/{{createProduct.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Dell UltraSharp 24",
+  "price": 500,
+  "stock": 13,
+  "categoryId": {{createCategory.response.body.id}},
+  "supplierId": {{createSupplier.response.body.id}}
+}
+
+### the product shows up under its category (200)
+# @name categoryProductsAfterCreate
+GET {{host}}/api/categories/{{createCategory.response.body.id}}/products
+
+### the product shows up under its supplier (200)
+# @name supplierProductsAfterCreate
+GET {{host}}/api/suppliers/{{createSupplier.response.body.id}}/products
+
+### deleting a category that still has products (409, not 500)
+# @name deleteCategoryInUse
+DELETE {{host}}/api/categories/{{createCategory.response.body.id}}
+
+### deleting a supplier that still has products (409, not 500)
+# @name deleteSupplierInUse
+DELETE {{host}}/api/suppliers/{{createSupplier.response.body.id}}
+
+### delete the product (204)
+# @name deleteProduct
+DELETE {{host}}/api/products/{{createProduct.response.body.id}}
+
+### the product is gone (404)
+# @name missingProductAfterDelete
+GET {{host}}/api/products/{{createProduct.response.body.id}}
+
+### the category is empty now (204)
+# @name deleteCategory
+DELETE {{host}}/api/categories/{{createCategory.response.body.id}}
+
+### the supplier is empty now (204)
+# @name deleteSupplier
+DELETE {{host}}/api/suppliers/{{createSupplier.response.body.id}}
+
+### PATCH is not implemented (405, not 500)
+# @name patchNotAllowed
+PATCH {{host}}/api/products/1
+Content-Type: application/json
+
+{
+  "name": "partial update"
+}
+
+### unknown url (404, not 500)
+# @name unknownUrl
+GET {{host}}/api/nothing-here
+
+### swagger ui (200 after the redirect)
+# @name swaggerUi
+GET {{host}}/swagger-ui.html
