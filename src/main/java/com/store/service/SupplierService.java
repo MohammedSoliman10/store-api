@@ -1,8 +1,10 @@
 package com.store.service;
 
 import com.store.exception.DuplicateSupplierNameException;
+import com.store.exception.SupplierInUseException;
 import com.store.exception.SupplierNotFoundException;
 import com.store.model.Supplier;
+import com.store.repository.ProductRepository;
 import com.store.repository.SupplierRepository;
 import com.store.web.dto.CreateSupplierRequest;
 import com.store.web.dto.SupplierDto;
@@ -20,9 +22,11 @@ public class SupplierService {
     private static final Logger log = LoggerFactory.getLogger(SupplierService.class);
 
     private final SupplierRepository repository;
+    private final ProductRepository productRepository;
 
-    public SupplierService(SupplierRepository repository) {
+    public SupplierService(SupplierRepository repository, ProductRepository productRepository) {
         this.repository = repository;
+        this.productRepository = productRepository;
     }
 
     public List<SupplierDto> findAll() {
@@ -66,6 +70,11 @@ public class SupplierService {
         if (!repository.existsById(id)) {
             log.warn("refused to delete missing supplier {}", id);
             throw new SupplierNotFoundException(id);
+        }
+        if (productRepository.existsBySupplierId(id)) {
+            long productCount = productRepository.countBySupplierId(id);
+            log.warn("refused to delete supplier {} which still has {} products", id, productCount);
+            throw new SupplierInUseException(id, productCount);
         }
         repository.deleteById(id);
         log.info("deleted supplier {}", id);

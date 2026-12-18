@@ -1,5 +1,6 @@
 package com.store.service;
 
+import com.store.exception.CategoryInUseException;
 import com.store.exception.CategoryNotFoundException;
 import com.store.exception.DuplicateCategoryNameException;
 import com.store.model.Category;
@@ -68,6 +69,11 @@ public class CategoryService {
         if (!repository.existsById(id)) {
             log.warn("refused to delete missing category {}", id);
             throw new CategoryNotFoundException(id);
+        }
+        if (productRepository.existsByCategoryId(id)) {
+            long productCount = productRepository.countByCategoryId(id);
+            log.warn("refused to delete category {} which still has {} products", id, productCount);
+            throw new CategoryInUseException(id, productCount);
         }
         repository.deleteById(id);
         log.info("deleted category {}", id);
