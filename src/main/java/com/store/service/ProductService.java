@@ -3,6 +3,7 @@ package com.store.service;
 import com.store.exception.CategoryNotFoundException;
 import com.store.exception.DuplicateProductNameException;
 import com.store.exception.InsufficientStockException;
+import com.store.exception.PriceChangeTooLargeException;
 import com.store.exception.ProductNotFoundException;
 import com.store.exception.SupplierNotFoundException;
 import com.store.model.Category;
@@ -69,6 +70,13 @@ public class ProductService {
                 && repository.existsByNameIgnoreCase(request.name())) {
             log.warn("refused to rename product {} to duplicate name {}", id, request.name());
             throw new DuplicateProductNameException(request.name());
+        }
+        long currentPrice = product.getPrice();
+        long requestedPrice = request.price();
+        if (Math.abs(requestedPrice - currentPrice) * 2 > currentPrice) {
+            log.warn("refused to change price of product {} from {} to {}",
+                    id, currentPrice, requestedPrice);
+            throw new PriceChangeTooLargeException(currentPrice, requestedPrice);
         }
         product.setName(request.name());
         product.setPrice(request.price());
