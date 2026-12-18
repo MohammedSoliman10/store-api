@@ -3,6 +3,7 @@ package com.store.web;
 import com.store.service.ProductService;
 import com.store.web.dto.CreateProductRequest;
 import com.store.web.dto.ProductDto;
+import com.store.web.dto.QuantityRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -50,6 +51,16 @@ public class ProductController {
     @PutMapping("/{id}")
     public ProductDto update(@PathVariable Long id, @Valid @RequestBody CreateProductRequest request) {
         return service.update(id, request);
+    }
+
+    @PostMapping("/{id}/sell")
+    public ProductDto sell(@PathVariable Long id, @Valid @RequestBody QuantityRequest request) {
+        return service.sell(id, request.quantity());
+    }
+
+    @PostMapping("/{id}/restock")
+    public ProductDto restock(@PathVariable Long id, @Valid @RequestBody QuantityRequest request) {
+        return service.restock(id, request.quantity());
     }
 
     @DeleteMapping("/{id}")

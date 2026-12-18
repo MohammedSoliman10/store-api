@@ -2,6 +2,7 @@ package com.store.service;
 
 import com.store.exception.CategoryNotFoundException;
 import com.store.exception.DuplicateProductNameException;
+import com.store.exception.InsufficientStockException;
 import com.store.exception.ProductNotFoundException;
 import com.store.exception.SupplierNotFoundException;
 import com.store.model.Category;
@@ -77,6 +78,27 @@ public class ProductService {
         Product updated = repository.save(product);
         log.info("updated product {}", id);
         return toDto(updated);
+    }
+
+    public ProductDto sell(Long id, Integer quantity) {
+        Product product = getProduct(id);
+        if (quantity > product.getStock()) {
+            log.warn("refused to sell {} units of product {}, only {} in stock",
+                    quantity, id, product.getStock());
+            throw new InsufficientStockException(id, product.getStock(), quantity);
+        }
+        product.setStock(product.getStock() - quantity);
+        Product sold = repository.save(product);
+        log.info("sold {} units of product {}, stock is now {}", quantity, id, sold.getStock());
+        return toDto(sold);
+    }
+
+    public ProductDto restock(Long id, Integer quantity) {
+        Product product = getProduct(id);
+        product.setStock(product.getStock() + quantity);
+        Product restocked = repository.save(product);
+        log.info("restocked {} units of product {}, stock is now {}", quantity, id, restocked.getStock());
+        return toDto(restocked);
     }
 
     public void delete(Long id) {
